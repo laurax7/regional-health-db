@@ -1,0 +1,41 @@
+name: Health DB CI/CD Pipeline
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-test-push-deploy:
+    runs-on: ubuntu-latest
+    services:
+      registry:
+        image: registry:2
+        ports:
+          - 5000:5000
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build & test
+        run: |
+          docker build -t health-db:test .
+          docker run --rm health-db:test python healthcheck.py
+
+      - name: Login to DockerHub
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.laurax7 }}
+          password: ${{ secrets.laura_kim.gN1 }}
+
+      - name: Push to DockerHub
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker tag health-db:test ${{ secrets.laurax7 }}/health-db:latest
+          docker push ${{ secrets.laurax7 }}/health-db:latest
+
+      - name: Deploy to Kubernetes (simulation)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: echo "ready for kubectl apply -f k8s/"

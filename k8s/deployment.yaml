@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: health-db
+  labels:
+    app: health-db
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: health-db
+  template:
+    metadata:
+      labels:
+        app: health-db
+    spec:
+        containers:
+        - name: health-db
+          image: health-db:test
+          ports:
+          - containerPort: 5000
+          volumeMounts:              
+          - mountPath: /data
+            name: health-storage             
+          livenessProbe:
+                httpGet:
+                  path: /health
+                  port: 5000
+                initialDelaySeconds: 30
+                periodSeconds: 10
+          readinessProbe:
+                httpGet:
+                  path: /health
+                  port: 5000
+                initialDelaySeconds: 10
+                periodSeconds: 5
+        volumes:
+        - name: health-storage
+          persistentVolumeClaim:
+                claimName: health-db-pvc
